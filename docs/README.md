@@ -12,8 +12,8 @@ Read these in order.
 8. [Testing](08-testing.md): what the 343 tests cover, why each layer exists, and the bugs they found.
 9. [Production hardening](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/09-production-hardening.md): deploy safety, TLS and the rest of what made it production-grade.
 10. [Backups](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/10-backups.md): coordinated cross-database backups, integrity verification, retention and the restore runbook.
-11. [CI](11-ci.md): the self-hosted GitHub Actions runner and why it is self-hosted.
-12. [CD](12-cd.md): automatic deploy on green tests, path-based routing and automatic rollback.
+11. [CI](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/11-ci.md): the self-hosted GitHub Actions runner and why it is self-hosted.
+12. [CD](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/12-cd.md): automatic deploy on green tests, path-based routing and automatic rollback (archived).
 13. [Report upload 413](13-report-upload-413.md): a troubleshooting write-up of report submissions hanging on nginx's default body limit.
 
 Page-by-page module journeys, with an activity diagram and a use-case diagram each, are under [`flows/`](flows/): [auth](flows/auth/flow.md), [users and admin](flows/users-admin/flow.md), [reporting](flows/reporting/flow.md), [animals](flows/animals/flow.md), [shelter](flows/shelter/flow.md), [booking and adoption](flows/booking-adoption/flow.md), and [dashboard and notifications](flows/dashboard-notifications/flow.md).

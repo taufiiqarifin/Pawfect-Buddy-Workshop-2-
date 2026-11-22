@@ -29,7 +29,7 @@
 
 - **What it is:** a Laravel 11 shelter system (stray reporting, rescue, animal and medical records, shelter slots, booking and adoption) where each module owns its own database.
 - **The hard part:** five real databases across three engines (PostgreSQL, MySQL, MariaDB) with no cross-database foreign keys or `JOIN`s, so every cross-database rule lives in application code.
-- **Verified:** 343 tests across 68 files run against real copies of all five databases, in CI on a self-hosted runner, with automatic deploy on green.
+- **Verified:** 343 tests across 68 files run against real copies of all five databases, in CI on a self-hosted runner (since archived, see [`ws2-infra-homelab`](https://github.com/tttaufiqqq/ws2-infra-homelab)).
 
 ## 1. What this project is
 
@@ -81,11 +81,11 @@ The system is described by two diagrams: first the business process the applicat
 
 ## 3. Limitations
 
-- **Local development needs the tailnet.** There are no local database containers; you must be on the project's Tailscale network to reach the databases.
+- **The original databases are gone.** The app was built against five databases on a private Tailscale network, which has been taken down ([`ws2-infra-homelab`](https://github.com/tttaufiqqq/ws2-infra-homelab)). To run it now, point the five connections in `.env` at your own databases.
 - **No cross-database integrity from the database engine.** Referential integrity across connections is enforced in application code ([`docs/04-foreign-keys.md`](docs/04-foreign-keys.md)).
 - **Sandbox payments only.** ToyyibPay is never switched to live.
-- **Shared homelab, not a dedicated cluster.** The machines are VMs and containers on a personal Proxmox node, so this is not a high-availability design.
-- **Cost:** there is no cloud bill; it runs on existing homelab hardware.
+- **Not a high-availability design.** It ran on a single personal Proxmox node, which has since been retired.
+- **Cost:** there was no cloud bill; it ran on existing homelab hardware.
 
 ## 4. Heterogeneous distributed database architecture
 
@@ -134,12 +134,9 @@ The system is described by two diagrams: first the business process the applicat
   everything else that turned this from "deployable" into production-grade
 - [`docs/10-backups.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/10-backups.md): coordinated cross-database backups, integrity
   verification, retention, and the restore runbook
-- [`docs/11-ci.md`](docs/11-ci.md): the self-hosted GitHub Actions runner, why it's self-hosted, and
-  a real upstream Action bug found running it for the first time; skips entirely for docs-only
-  changes (`**.md`, `docs/**`) via `paths-ignore`, so a README/docs edit never touches the shared
-  test databases or triggers a deploy
-- [`docs/12-cd.md`](docs/12-cd.md): automatic deploy to the fleet on green tests: path-based
-  routing, the provision/deploy tag split, and automatic rollback on failure
+- [`docs/11-ci.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/11-ci.md): the self-hosted GitHub Actions runner and why it was self-hosted
+  (archived in the infra repo)
+- [`docs/12-cd.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/12-cd.md): the automatic deploy-on-green design (archived in the infra repo)
 - [`docs/13-report-upload-413.md`](docs/13-report-upload-413.md): report submission stuck on
   "Submitting Report..." forever; nginx's default 1MB body limit (never raised to match the form's
   own 5-image/5MB validation rule) was silently 413'ing uploads instantly, the frontend just never
@@ -224,7 +221,7 @@ The system is described by two diagrams: first the business process the applicat
 - The full breakdown (what's covered module by module, why each layer of testing exists, and the
   complete list of bugs the suite caught) is in [`docs/08-testing.md`](docs/08-testing.md).
 - The suite runs in CI on a self-hosted GitHub Actions runner (needed to reach the
-  Tailscale-only DB servers); see [`docs/11-ci.md`](docs/11-ci.md).
+  Tailscale-only DB servers); see [`docs/11-ci.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/11-ci.md) in the infra repo.
 
 ## 7. Infrastructure from scratch
 
@@ -235,8 +232,8 @@ The system is described by two diagrams: first the business process the applicat
   and [`docs/06-ansible.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/06-ansible.md)
   hold the full walkthrough; this README won't duplicate it.
 - That infrastructure has since been taken down, so that repo is now a documentation archive.
-  There is no deploy workflow here either; `tests.yml` needs the same tailnet databases and no
-  longer has them to run against.
+  The Dockerfile, compose file and CI workflow moved there too, so this repo holds application code
+  only.
 
 - That Proxmox node is a shared personal homelab, not infrastructure dedicated to this project
   alone; see [taufiq's homelab repo](https://github.com/tttaufiqqq/oracle-db-linux-proxmox) for
@@ -245,11 +242,10 @@ The system is described by two diagrams: first the business process the applicat
 
 ## 8. Running it locally
 
-- You don't need to install a single database engine on your own machine; the three that back
-  this app are already running on the project's Proxmox homelab, and you just need to be on the
-  Tailscale tailnet to reach them.
-- **Prerequisites**: PHP 8.3+, Composer, Node.js & npm, Git, and a Tailscale connection to the
-  project's tailnet.
+- The original homelab databases have been taken down, so you need five databases of your own: one
+  PostgreSQL (`users`), two MySQL (`shelter`, `animals`) and two MariaDB (`reporting`, `booking`).
+  Other engines won't do, because the booking module uses MariaDB stored procedures and triggers.
+- **Prerequisites**: PHP 8.3+, Composer, Node.js & npm, Git, and those five databases.
 
 ```bash
 # 1. Clone and install
@@ -257,8 +253,7 @@ git clone <repository-url>
 cd Animal-Shelter-Workshop
 composer setup          # composer install + .env + app key + built assets
 
-# 2. Fill in the 5 database connections in .env (see .env.example for all fields;
-#    every host is a Tailscale IP, so step 1's tailnet connection has to be live)
+# 2. Fill in the 5 database connections in .env (see .env.example for all fields)
 
 # 3. Migrate + seed all 5 databases at once
 php artisan db:fresh-all --seed
@@ -319,7 +314,7 @@ php artisan test --filter=TestName
 | **Payment Gateway**     | ToyyibPay Integration                     |
 | **Maps & Geolocation**  | Leaflet.js with clustering                |
 | **Testing**             | Pest PHP 4 + Playwright (real distributed DBs, not mocks; see [`docs/08-testing.md`](docs/08-testing.md)) |
-| **CI/CD**               | GitHub Actions, self-hosted homelab runner: CI in [`docs/11-ci.md`](docs/11-ci.md), automatic deploy-on-green in [`docs/12-cd.md`](docs/12-cd.md) |
+| **CI/CD**               | GitHub Actions, self-hosted homelab runner: archived with the infra repo: [`docs/11-ci.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/11-ci.md), [`docs/12-cd.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/12-cd.md) |
 | **Code Quality**        | Laravel Pint (PHP CS Fixer)               |
 | **Infrastructure**      | Terraform + Ansible ([`docs/07-terraform.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/07-terraform.md), [`docs/06-ansible.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/06-ansible.md)) |
 
@@ -345,7 +340,7 @@ Animal-Shelter-Workshop/
 ├── routes/
 │   ├── web.php
 │   └── partials/                 # one route file per module
-├── CLAUDE.md                     # live infra details, dev conventions, credentials
+├── CLAUDE.md                     # local-only dev notes (gitignored, not in the repo)
 └── README.md                     # this file
 ```
 
