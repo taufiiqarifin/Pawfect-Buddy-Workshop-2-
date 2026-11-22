@@ -234,8 +234,9 @@ The system is described by two diagrams: first the business process the applicat
 - Its [`docs/07-terraform.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/07-terraform.md)
   and [`docs/06-ansible.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/06-ansible.md)
   hold the full walkthrough; this README won't duplicate it.
-- On a push to `main` the Deploy workflow here builds and pushes the two images, then notifies
-  that repo, which bumps the tag in `k8s/` for ArgoCD to sync.
+- That infrastructure has since been taken down, so that repo is now a documentation archive.
+  There is no deploy workflow here either; `tests.yml` needs the same tailnet databases and no
+  longer has them to run against.
 
 - That Proxmox node is a shared personal homelab, not infrastructure dedicated to this project
   alone; see [taufiq's homelab repo](https://github.com/tttaufiqqq/oracle-db-linux-proxmox) for
