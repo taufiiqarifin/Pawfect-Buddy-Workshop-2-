@@ -25,7 +25,13 @@
 
 ---
 
-## 📖 What this project actually is
+## Summary
+
+- **What it is:** a Laravel 11 shelter system (stray reporting, rescue, animal and medical records, shelter slots, booking and adoption) where each module owns its own database.
+- **The hard part:** five real databases across three engines (PostgreSQL, MySQL, MariaDB) with no cross-database foreign keys or `JOIN`s, so every cross-database rule lives in application code.
+- **Verified:** 343 tests across 68 files run against real copies of all five databases, in CI on a self-hosted runner, with automatic deploy on green.
+
+## 1. What this project is
 
 - Picture a shelter that needs five different jobs done at once. This app does all five:
   - Someone logs a stray sighting off a phone in a car park.
@@ -53,6 +59,7 @@
   (UTeM); the goal was to demonstrate enterprise-shaped distributed-systems problems on a
   five-person homelab budget, not to shortcut them with a single convenient database.
 
+> [!NOTE]
 > **A note on "production":**
 > - This project is deployed and hardened the way a real system would be, but the goal is to
 >   show that engineering work to others, not to serve real users.
@@ -62,97 +69,25 @@
 > - See [`docs/09-production-hardening.md`](docs/09-production-hardening.md) for the full scope
 >   note.
 
----
+## 2. Architecture
 
-## 🚀 A tour of the five modules
+The system is described by two diagrams: first the business process the application supports, then the infrastructure it runs on.
 
-- Each module below owns one database connection and one corner of the shelter's actual workflow.
-- For the full page-by-page journey through any of them (every route, every redirect, every
-  branch in the logic), see its dedicated flow doc under [`docs/flows/`](docs/flows/), which
-  also includes an activity diagram and a use-case diagram.
+<img src="docs/images/stray-animal-system-flow.png" alt="Swimlane process flow across Public User, Admin, Caretaker and Adopter: a stray report is reviewed, a caretaker rescues the animal, it is opened for adoption, and an adopter books, meets and pays" style="border: 1px solid #d0d7de; border-radius: 6px;">
+*Process flow: a public user reports a stray, an admin validates it and assigns a caretaker, the caretaker rescues the animal, and a public user books a visit and pays the adoption fee, which changes their role to Adopter.*
 
-### 👥 User Management (PostgreSQL)
+<img src="docs/images/database-architecture.jpeg" alt="Distributed Database Architecture: Tailscale VPN mesh connecting app-server to 4 database VMs" style="border: 1px solid #d0d7de; border-radius: 6px;">
+*Database architecture: one Linux app server (nginx + Laravel) reaches five databases over a Tailscale WireGuard mesh. Each database host's firewall accepts DB traffic only from the app server's Tailscale IP, and only ports 80 and 443 face the public internet.*
 
-- Everyone starts here: registration, login, password resets, and the role a user carries
-  (Admin, Caretaker, or ordinary User) through Spatie's permission package.
-- Adopters also keep a matching profile (housing type, energy tolerance, whether there are kids
-  at home) that feeds straight into the adoption-matching algorithm in the Animals module.
-- Admins can suspend or lock an account, force a password reset, and audit every sensitive
-  action from a dashboard.
-- → [`docs/flows/auth/flow.md`](docs/flows/auth/flow.md) ·
-  [`docs/flows/users-admin/flow.md`](docs/flows/users-admin/flow.md)
+## 3. Limitations
 
-### 🐶 Stray Reporting & Rescue Management (MariaDB)
+- **Local development needs the tailnet.** There are no local database containers; you must be on the project's Tailscale network to reach the databases.
+- **No cross-database integrity from the database engine.** Referential integrity across connections is enforced in application code ([`docs/04-foreign-keys.md`](docs/04-foreign-keys.md)).
+- **Sandbox payments only.** ToyyibPay is never switched to live.
+- **Shared homelab, not a dedicated cluster.** The machines are VMs and containers on a personal Proxmox node, so this is not a high-availability design.
+- **Cost:** there is no cloud bill; it runs on existing homelab hardware.
 
-- The public-facing entry point: anyone can drop a pin on a map and submit a stray sighting with
-  photos, no account required.
-- From there it's a handoff chain: a report becomes a rescue once a caretaker is assigned, the
-  caretaker moves it through In Progress/Success/Failed, and completing a rescue creates the
-  actual animal record(s) that then belong to the Animals module.
-- → [`docs/flows/reporting/flow.md`](docs/flows/reporting/flow.md)
-
-### 🏥 Animal & Medical Management (MySQL)
-
-- The system of record for every animal: species, breed, medical history, vaccination schedule,
-  which clinic and vet looked after them, and which shelter slot they occupy.
-- This is also where the adoption-matching algorithm lives: scoring every available animal
-  against an adopter's stated preferences (species, energy level, housing, size,
-  kids-and-other-pets compatibility) and caching the result.
-- → [`docs/flows/animals/flow.md`](docs/flows/animals/flow.md)
-
-### 🏢 Shelter Management (MySQL)
-
-- The physical side of the operation: sections, the individual slots animals actually occupy,
-  and the inventory of food, medicine, and supplies that keeps the place running.
-- A slot's status isn't something staff sets by hand day-to-day; it recomputes automatically
-  from how many animals are currently assigned to it versus its capacity.
-- → [`docs/flows/shelter/flow.md`](docs/flows/shelter/flow.md)
-
-### 📅 Booking & Adoption Management (MariaDB)
-
-- Where the story ends, happily: an adopter builds a visit list, books an appointment, walks
-  through a 3-step confirmation modal with a live fee breakdown, and pays through ToyyibPay.
-- The payment callback has to survive duplicate webhook deliveries, browser-back races, and a
-  gateway that might disagree with what the browser is claiming.
-- If any step of "mark the booking complete, adopt the animal, free up the slot, record the
-  transaction" fails partway through, all of it rolls back together rather than leaving an
-  animal adopted with no payment on file.
-- → [`docs/flows/booking-adoption/flow.md`](docs/flows/booking-adoption/flow.md)
-
-### 📊 Admin Dashboard & Notifications
-
-- Sitting across all of the above: a Livewire-powered dashboard with booking trends, revenue by
-  species, and audit summaries, plus a notification bell that merges bookings, rescues,
-  transactions, and adoptions into one feed.
-- Both are built to degrade gracefully: if one of the five databases is unreachable, the
-  dashboard shows a warning banner and zeroed metrics for that slice instead of a 500 page.
-- → [`docs/flows/dashboard-notifications/flow.md`](docs/flows/dashboard-notifications/flow.md)
-
-<p align="center"> <img src="docs/images/erd.png" alt="ERD Diagram" width="700"/> </p>
-
----
-
-## 🧪 It's actually tested, thoroughly
-
-- This isn't a demo dressed up as a distributed system. There are **343 tests across 68 files**,
-  every one of them running against real copies of all five databases (not mocks, not SQLite
-  standing in), because a distributed-DB bug almost never shows up until a query actually
-  crosses a connection boundary.
-- Building that suite surfaced real, previously-unknown bugs: registration was completely broken
-  at one point, password reset silently never sent an email, and a payment flow once trusted a
-  client-supplied fee amount.
-- The full breakdown (what's covered module by module, why each layer of testing exists, and the
-  complete list of bugs the suite caught) is in [`docs/08-testing.md`](docs/08-testing.md).
-- The suite runs in CI on a self-hosted GitHub Actions runner (needed to reach the
-  Tailscale-only DB servers); see [`docs/11-ci.md`](docs/11-ci.md).
-
----
-
-## 🗄️ Heterogeneous Distributed Database Architecture
-
-<p align="center">
-  <img src="docs/images/database-architecture.jpeg" alt="Distributed Database Architecture: Tailscale VPN mesh connecting app-server to 4 database VMs" width="900"/>
-</p>
+## 4. Heterogeneous distributed database architecture
 
 - Five Laravel connections, three engines, four physical machines, one rule that shapes
   everything else: **no foreign key can cross a connection**.
@@ -171,7 +106,8 @@
 | `shelter` | Shelter Management | MySQL 9.5 | slots, sections, inventory, categories |
 | `booking` | Booking & Adoption | MariaDB 10.11 | bookings, adoptions, transactions, visit_lists |
 
-**Why MariaDB for Booking & Adoption, of all engines?**
+### 4.1 Why MariaDB for Booking & Adoption?
+
 
 - It wasn't the first choice; the module was originally designed for SQL Server.
 - It moved to MariaDB 10.11 because the whole stack runs on a homelab Proxmox cluster with
@@ -182,6 +118,8 @@
   constraint genuine rather than becoming an SQL-Server-everywhere shortcut.
 - The full migration story (and why SSH tunnels were replaced with Tailscale along the way) is
   in [`docs/01-architecture-migration.md`](docs/01-architecture-migration.md).
+
+### 4.2 Further reading
 
 - For everything else about this architecture (the exact table ownership per connection, the
   cross-database query patterns the app relies on instead of `JOIN`, how referential integrity
@@ -210,9 +148,85 @@
   the `workshop_2_prod`/`workshop_2_dev` databases/users on all 5 DB servers (3 engine types: MySQL,
   MariaDB, PostgreSQL)
 
----
+## 5. Modules
 
-## 🏗️ Standing up the infrastructure from scratch
+- Each module below owns one database connection and one corner of the shelter's workflow. For the page-by-page journey through any of them, see its flow doc under [`docs/flows/`](docs/flows/), which also includes an activity diagram and a use-case diagram.
+
+### 5.1 User Management (PostgreSQL)
+
+- Everyone starts here: registration, login, password resets, and the role a user carries
+  (Admin, Caretaker, or ordinary User) through Spatie's permission package.
+- Adopters also keep a matching profile (housing type, energy tolerance, whether there are kids
+  at home) that feeds straight into the adoption-matching algorithm in the Animals module.
+- Admins can suspend or lock an account, force a password reset, and audit every sensitive
+  action from a dashboard.
+- → [`docs/flows/auth/flow.md`](docs/flows/auth/flow.md) ·
+  [`docs/flows/users-admin/flow.md`](docs/flows/users-admin/flow.md)
+
+### 5.2 Stray Reporting & Rescue Management (MariaDB)
+
+- The public-facing entry point: anyone can drop a pin on a map and submit a stray sighting with
+  photos, no account required.
+- From there it's a handoff chain: a report becomes a rescue once a caretaker is assigned, the
+  caretaker moves it through In Progress/Success/Failed, and completing a rescue creates the
+  actual animal record(s) that then belong to the Animals module.
+- → [`docs/flows/reporting/flow.md`](docs/flows/reporting/flow.md)
+
+### 5.3 Animal & Medical Management (MySQL)
+
+- The system of record for every animal: species, breed, medical history, vaccination schedule,
+  which clinic and vet looked after them, and which shelter slot they occupy.
+- This is also where the adoption-matching algorithm lives: scoring every available animal
+  against an adopter's stated preferences (species, energy level, housing, size,
+  kids-and-other-pets compatibility) and caching the result.
+- → [`docs/flows/animals/flow.md`](docs/flows/animals/flow.md)
+
+### 5.4 Shelter Management (MySQL)
+
+- The physical side of the operation: sections, the individual slots animals actually occupy,
+  and the inventory of food, medicine, and supplies that keeps the place running.
+- A slot's status isn't something staff sets by hand day-to-day; it recomputes automatically
+  from how many animals are currently assigned to it versus its capacity.
+- → [`docs/flows/shelter/flow.md`](docs/flows/shelter/flow.md)
+
+### 5.5 Booking & Adoption Management (MariaDB)
+
+- Where the story ends, happily: an adopter builds a visit list, books an appointment, walks
+  through a 3-step confirmation modal with a live fee breakdown, and pays through ToyyibPay.
+- The payment callback has to survive duplicate webhook deliveries, browser-back races, and a
+  gateway that might disagree with what the browser is claiming.
+- If any step of "mark the booking complete, adopt the animal, free up the slot, record the
+  transaction" fails partway through, all of it rolls back together rather than leaving an
+  animal adopted with no payment on file.
+- → [`docs/flows/booking-adoption/flow.md`](docs/flows/booking-adoption/flow.md)
+
+### 5.6 Admin Dashboard & Notifications
+
+- Sitting across all of the above: a Livewire-powered dashboard with booking trends, revenue by
+  species, and audit summaries, plus a notification bell that merges bookings, rescues,
+  transactions, and adoptions into one feed.
+- Both are built to degrade gracefully: if one of the five databases is unreachable, the
+  dashboard shows a warning banner and zeroed metrics for that slice instead of a 500 page.
+- → [`docs/flows/dashboard-notifications/flow.md`](docs/flows/dashboard-notifications/flow.md)
+
+<img src="docs/images/erd.png" alt="ERD Diagram" style="border: 1px solid #d0d7de; border-radius: 6px;">
+*Entity relationship diagram across the five connections.*
+
+## 6. Testing
+
+- This isn't a demo dressed up as a distributed system. There are **343 tests across 68 files**,
+  every one of them running against real copies of all five databases (not mocks, not SQLite
+  standing in), because a distributed-DB bug almost never shows up until a query actually
+  crosses a connection boundary.
+- Building that suite surfaced real, previously-unknown bugs: registration was completely broken
+  at one point, password reset silently never sent an email, and a payment flow once trusted a
+  client-supplied fee amount.
+- The full breakdown (what's covered module by module, why each layer of testing exists, and the
+  complete list of bugs the suite caught) is in [`docs/08-testing.md`](docs/08-testing.md).
+- The suite runs in CI on a self-hosted GitHub Actions runner (needed to reach the
+  Tailscale-only DB servers); see [`docs/11-ci.md`](docs/11-ci.md).
+
+## 7. Infrastructure from scratch
 
 - The `infrastructure/` directory holds everything needed to provision all four VMs on a Proxmox
   homelab node: Terraform for the VMs themselves, Ansible for everything that runs on top of
@@ -236,9 +250,7 @@ infrastructure/
   the full VM/CT inventory, the other database engines and services it also runs, and how the
   Tailscale mesh and DNS layer these VMs sit on were built.
 
----
-
-## 🛠️ Running it locally
+## 8. Running it locally
 
 - You don't need to install a single database engine on your own machine; the three that back
   this app are already running on the project's Proxmox homelab, and you just need to be on the
@@ -272,7 +284,7 @@ composer dev
 >   connections and none of them default, it silently does nothing useful.
 > - `php artisan db:fresh-all` is the custom command that actually wipes and rebuilds all five.
 
-### Try it out without creating an account
+### 8.1 Try it out without creating an account
 
 Every seeded account below uses the password `password`:
 
@@ -282,9 +294,7 @@ Every seeded account below uses the password `password`:
 | Caretaker | caretaker1@gmail.com / caretaker2@gmail.com | Rescue operations, animal medical records |
 | Public User | taufiq@ · shafiqah@ · atiqah@ · danish@ · eilya@gmail.com | Submit reports, book adoptions |
 
----
-
-## 🧰 Everyday commands
+### 8.2 Everyday commands
 
 ```bash
 # Database
@@ -302,9 +312,7 @@ php artisan test --filter=TestName
 ./vendor/bin/pint
 ```
 
----
-
-## 🧩 Tech stack at a glance
+## 9. Tech stack
 
 | Layer                   | Technology                                |
 |-------------------------|-------------------------------------------|
@@ -322,9 +330,7 @@ php artisan test --filter=TestName
 | **Code Quality**        | Laravel Pint (PHP CS Fixer)               |
 | **Infrastructure**      | Terraform + Ansible ([`docs/07-terraform.md`](docs/07-terraform.md), [`docs/06-ansible.md`](docs/06-ansible.md)) |
 
----
-
-## 📂 Finding your way around
+## 10. Repository layout
 
 ```
 Animal-Shelter-Workshop/
@@ -338,9 +344,10 @@ Animal-Shelter-Workshop/
 │   └── seeders/
 ├── docs/
 │   ├── flows/{module}/           # page flow + activity diagram + use-case diagram, per module
-│   ├── testing.md                # what's tested and why
-│   ├── db-architecture.md        # the full distributed-DB picture
-│   └── ...                       # foreign-keys, cross-db-queries, hardening, terraform, ansible
+│   ├── images/                   # architecture, process-flow and ERD diagrams
+│   ├── 03-db-architecture.md     # the full distributed-DB picture
+│   ├── 08-testing.md             # what's tested and why
+│   └── ...                       # numbered docs 01-13; see docs/README.md
 ├── tests/                        # Unit, Feature, Procedures, Browser; see docs/08-testing.md
 ├── routes/
 │   ├── web.php
@@ -349,9 +356,7 @@ Animal-Shelter-Workshop/
 └── README.md                     # this file
 ```
 
----
-
-## 🔐 Security
+## 11. Security
 
 - CSRF protection on every form
 - SQL injection prevention via Eloquent's parameter binding
@@ -365,9 +370,7 @@ Animal-Shelter-Workshop/
 - [`docs/09-production-hardening.md`](docs/09-production-hardening.md) covers how the app itself
   is served over HTTPS with a real certificate, secure cookies, and HSTS
 
----
-
-## 🌟 What makes this one worth a second look
+## 12. What makes this one worth a second look
 
 1. **Five databases, three engines, one application layer holding it all together**: with no
    cross-database foreign key to lean on.
@@ -381,15 +384,13 @@ Animal-Shelter-Workshop/
 5. **Real infrastructure-as-code**, not a README describing steps someone did by hand once;
    Terraform + Ansible can rebuild all four machines from nothing.
 
----
+## 13. Docs index
 
-## 📝 License
+Start with the [docs index](docs/README.md), which lists every document in reading order.
+
+## 14. License and team
 
 This project is developed for academic purposes as part of BITU3923 Workshop II at UTeM.
-
----
-
-## 👥 Development Team
 
 | Member | Module | Database Engine |
 |--------|--------|----------------|
@@ -401,14 +402,7 @@ This project is developed for academic purposes as part of BITU3923 Workshop II 
 
 **Supervisor:** Ts. Fathin Nabilla
 
----
-
-## 📞 Support
-
-- For issues or questions about this project, please contact the development team.
-- Or start with [`docs/08-testing.md`](docs/08-testing.md) and [`docs/flows/`](docs/flows/) for
-  how a given feature actually behaves, and `CLAUDE.md` for infrastructure and developer
-  conventions.
+For issues or questions, contact the development team, or start with [`docs/08-testing.md`](docs/08-testing.md), [`docs/flows/`](docs/flows/) and `CLAUDE.md`.
 
 ---
 
