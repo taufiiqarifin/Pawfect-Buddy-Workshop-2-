@@ -39,7 +39,7 @@ Route::middleware('auth')->group(function () {
 // ForcedPasswordChangeTest), and grep confirmed Auth\PasswordController had no
 // other reference anywhere in the app: dead scaffolding, never wired to any
 // view or test, matching the precedent of removing the unused
-// email-verification scaffolding (docs/09-production-hardening.md). Found via
+// email-verification scaffolding (ws2-infra-homelab/docs/09-production-hardening.md). Found via
 // a real route:cache run, which fails outright on duplicate route names —
 // this had never been caught before because route:cache had never run for
 // real against this app until now.

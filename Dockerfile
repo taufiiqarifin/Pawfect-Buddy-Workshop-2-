@@ -22,7 +22,7 @@ RUN npm run build
 
 # ---- Stage 3: runtime (php-fpm) ----
 # Alpine + explicit extension list, mirroring
-# infrastructure/ansible/playbooks/app-server.yml's "Install PHP 8.3 and
+# ws2-infra-homelab/infrastructure/ansible/playbooks/app-server.yml's "Install PHP 8.3 and
 # required extensions" task exactly (mbstring, xml, curl, zip, bcmath, pdo,
 # pdo_mysql, pdo_pgsql, gd, intl, redis) — xml/pdo/curl's dependencies ship
 # built-in on the official php image, the rest need explicit install.

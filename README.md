@@ -66,7 +66,7 @@
 > - There's no real user base and no real data at stake.
 > - The payment gateway (ToyyibPay) is deliberately kept on its sandbox permanently rather than
 >   ever switching to live payments.
-> - See [`docs/09-production-hardening.md`](docs/09-production-hardening.md) for the full scope
+> - See [`docs/09-production-hardening.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/09-production-hardening.md) for the full scope
 >   note.
 
 ## 2. Architecture
@@ -129,10 +129,10 @@ The system is described by two diagrams: first the business process the applicat
 - [`docs/03-db-architecture.md`](docs/03-db-architecture.md): full topology, connection map, table ownership
 - [`docs/04-foreign-keys.md`](docs/04-foreign-keys.md): native vs. logical foreign keys, where each is enforced
 - [`docs/05-cross-db-queries.md`](docs/05-cross-db-queries.md): the query patterns that replace cross-DB `JOIN`
-- [`docs/02-hardening.md`](docs/02-hardening.md): firewalls, systemd auto-start, defence-in-depth per machine
-- [`docs/09-production-hardening.md`](docs/09-production-hardening.md): deploy safety, TLS, and
+- [`docs/02-hardening.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/02-hardening.md): firewalls, systemd auto-start, defence-in-depth per machine
+- [`docs/09-production-hardening.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/09-production-hardening.md): deploy safety, TLS, and
   everything else that turned this from "deployable" into production-grade
-- [`docs/10-backups.md`](docs/10-backups.md): coordinated cross-database backups, integrity
+- [`docs/10-backups.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/10-backups.md): coordinated cross-database backups, integrity
   verification, retention, and the restore runbook
 - [`docs/11-ci.md`](docs/11-ci.md): the self-hosted GitHub Actions runner, why it's self-hosted, and
   a real upstream Action bug found running it for the first time; skips entirely for docs-only
@@ -228,23 +228,15 @@ The system is described by two diagrams: first the business process the applicat
 
 ## 7. Infrastructure from scratch
 
-- The `infrastructure/` directory holds everything needed to provision all four VMs on a Proxmox
-  homelab node: Terraform for the VMs themselves, Ansible for everything that runs on top of
-  them (the three database engines, the app deployment, and the firewall rules from
-  `docs/02-hardening.md`).
+- This repo is application code only. Everything that provisions and runs the environment
+  (Terraform, Ansible, the k3s/ArgoCD manifests and the drift check) lives in
+  [`ws2-infra-homelab`](https://github.com/tttaufiqqq/ws2-infra-homelab).
+- Its [`docs/07-terraform.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/07-terraform.md)
+  and [`docs/06-ansible.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/06-ansible.md)
+  hold the full walkthrough; this README won't duplicate it.
+- On a push to `main` the Deploy workflow here builds and pushes the two images, then notifies
+  that repo, which bumps the tag in `k8s/` for ArgoCD to sync.
 
-```
-infrastructure/
-├── terraform/    # Proxmox VM provisioning (4 VMs via cloud-init + Tailscale)
-└── ansible/      # DB engine + app-server setup on the provisioned VMs
-```
-
-- Provisioning is a two-step `terraform apply` then `ansible-playbook playbooks/site.yml`, but
-  there are a handful of one-time Proxmox prerequisites (a cloud-init template, an API token, a
-  Tailscale auth key) that need to exist first.
-- The complete walkthrough, including what to do if the VMs already exist and you just want to
-  reconfigure them, lives in [`docs/07-terraform.md`](docs/07-terraform.md) and
-  [`docs/06-ansible.md`](docs/06-ansible.md); this README won't duplicate it.
 - That Proxmox node is a shared personal homelab, not infrastructure dedicated to this project
   alone; see [taufiq's homelab repo](https://github.com/tttaufiqqq/oracle-db-linux-proxmox) for
   the full VM/CT inventory, the other database engines and services it also runs, and how the
@@ -328,7 +320,7 @@ php artisan test --filter=TestName
 | **Testing**             | Pest PHP 4 + Playwright (real distributed DBs, not mocks; see [`docs/08-testing.md`](docs/08-testing.md)) |
 | **CI/CD**               | GitHub Actions, self-hosted homelab runner: CI in [`docs/11-ci.md`](docs/11-ci.md), automatic deploy-on-green in [`docs/12-cd.md`](docs/12-cd.md) |
 | **Code Quality**        | Laravel Pint (PHP CS Fixer)               |
-| **Infrastructure**      | Terraform + Ansible ([`docs/07-terraform.md`](docs/07-terraform.md), [`docs/06-ansible.md`](docs/06-ansible.md)) |
+| **Infrastructure**      | Terraform + Ansible ([`docs/07-terraform.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/07-terraform.md), [`docs/06-ansible.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/06-ansible.md)) |
 
 ## 10. Repository layout
 
@@ -365,9 +357,9 @@ Animal-Shelter-Workshop/
 - Bcrypt password hashing
 - Secure gateway integration for payments
 - None of the database ports are reachable from outside the Tailscale mesh in the first place;
-  see [`docs/02-hardening.md`](docs/02-hardening.md) for exactly how each of the four machines is
+  see [`docs/02-hardening.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/02-hardening.md) for exactly how each of the four machines is
   locked down and kept running unattended
-- [`docs/09-production-hardening.md`](docs/09-production-hardening.md) covers how the app itself
+- [`docs/09-production-hardening.md`](https://github.com/tttaufiqqq/ws2-infra-homelab/blob/main/docs/09-production-hardening.md) covers how the app itself
   is served over HTTPS with a real certificate, secure cookies, and HSTS
 
 ## 12. What makes this one worth a second look

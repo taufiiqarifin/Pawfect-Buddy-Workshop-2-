@@ -121,7 +121,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | php artisan db:backup emails here when a nightly backup fails or
-    | completes with logical foreign key orphans. See docs/10-backups.md.
+    | completes with logical foreign key orphans. See ws2-infra-homelab/docs/10-backups.md.
     | Left empty, no alert is sent — MAIL_MAILER also needs to be a real
     | transport (not "log") for the email to actually be delivered.
     |

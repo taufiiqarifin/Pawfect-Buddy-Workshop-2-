@@ -8,7 +8,7 @@ Raised three upload-size limits that had never matched the report form's own val
 
 | Setting | Where | Before | After |
 |---|---|---|---|
-| `client_max_body_size` | `infrastructure/ansible/templates/nginx-locations.conf.j2` | unset (nginx default: 1MB) | 30M |
+| `client_max_body_size` | `ws2-infra-homelab/infrastructure/ansible/templates/nginx-locations.conf.j2` | unset (nginx default: 1MB) | 30M |
 | `upload_max_filesize` | `/etc/php/8.3/fpm/php.ini`, via a new Ansible task in `app-server.yml` | 2M (package default) | 8M |
 | `post_max_size` | same | 8M (package default) | 30M |
 

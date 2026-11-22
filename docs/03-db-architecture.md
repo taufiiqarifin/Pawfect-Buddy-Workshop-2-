@@ -62,7 +62,7 @@ physical server each; each connection now has its own dedicated host.
 
 Each server carries two databases (a DBA-style prod/dev split, added 2026-07-20): `app-server`
 connects to `workshop_2_prod` (credentials `workshop_2_prod` / `workshop_2_prod`, delivered via
-Vault — see `docs/09-production-hardening.md`), and local development connects to `workshop_2_dev`
+Vault — see `ws2-infra-homelab/docs/09-production-hardening.md`), and local development connects to `workshop_2_dev`
 (credentials `workshop_2_dev` / `workshop_2_dev`, via a plain `.env` file — no Vault for local dev,
 by design). Both live on the same 5 physical servers as each other; dev migrations/seeders never
 touch prod data. Config lives in `config/database.php` under the five named keys above — only the
@@ -139,7 +139,7 @@ connection names. Full detail: CLAUDE.md's Database Connection Mapping.
 - Triggers with same syntax as MariaDB
 - `log_bin_trust_function_creators = 1` required on both `linux-mysql` and `linux-mysql-2` for
   trigger creation by a non-SUPER user — set automatically by
-  `infrastructure/ansible/playbooks/linux-mysql.yml` / `linux-mysql-2.yml`
+  `ws2-infra-homelab/infrastructure/ansible/playbooks/linux-mysql.yml` / `linux-mysql-2.yml`
 
 ### PostgreSQL (`users`)
 

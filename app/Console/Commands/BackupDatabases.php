@@ -38,7 +38,7 @@ class BackupDatabases extends Command
     public function handle(): int
     {
         // A partial set is not a coordinated set — abort rather than write one
-        // silently. See docs/10-backups.md.
+        // silently. See ws2-infra-homelab/docs/10-backups.md.
         $status = app(DatabaseConnectionChecker::class)->checkAll(false);
         $offline = array_keys(array_filter($status, fn ($db) => !$db['connected']));
 

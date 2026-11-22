@@ -34,7 +34,7 @@ jobs:
       # triggers because its own hostname, linux-gh-runner, contains "linux" earlier in the
       # path than the filename does — corrupting it to .../home/run-gh-runner/... and
       # failing with ENOENT on every run. Installing PHP via apt (Ubuntu 24.04 ships 8.3
-      # natively, matching infrastructure/ansible/playbooks/app-server.yml's production
+      # natively, matching ws2-infra-homelab/infrastructure/ansible/playbooks/app-server.yml's production
       # install) sidesteps the third-party action entirely.
       # php8.3-sqlite3 (pdo_sqlite) isn't for app data - every model/migration pins one of
       # the 5 real connections (docs/03-db-architecture.md) - it's for Laravel's own migration
@@ -97,7 +97,7 @@ jobs:
       # triggers because its own hostname, linux-gh-runner, contains "linux" earlier in the
       # path than the filename does — corrupting it to .../home/run-gh-runner/... and
       # failing with ENOENT on every run. Installing PHP via apt (Ubuntu 24.04 ships 8.3
-      # natively, matching infrastructure/ansible/playbooks/app-server.yml's production
+      # natively, matching ws2-infra-homelab/infrastructure/ansible/playbooks/app-server.yml's production
       # install) sidesteps the third-party action entirely.
       # php8.3-sqlite3 (pdo_sqlite) isn't for app data - every model/migration pins one of
       # the 5 real connections (docs/03-db-architecture.md) - it's for Laravel's own migration

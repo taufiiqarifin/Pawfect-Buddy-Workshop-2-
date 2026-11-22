@@ -96,7 +96,7 @@ class DatabaseRestorer
      * CREATEDB role attribute or nothing. Rather than grant the app's regular
      * DB credential the ability to create arbitrary databases, the
      * *_restore_test database is provisioned once, out of band, by a
-     * superuser (see docs/10-backups.md) — the same one-time-setup shape as
+     * superuser (see ws2-infra-homelab/docs/10-backups.md) — the same one-time-setup shape as
      * CLAUDE.md's Pre-Migration Checklist. The dump itself was taken with
      * `pg_dump --clean --if-exists`, and restore() below passes `--clean
      * --if-exists` to pg_restore too, so the restore itself drops and

@@ -454,12 +454,12 @@ account is `password`.
 
 **Do not follow this section — step 9 (`db:fresh-all --seed` on every deploy) drops every table on
 all databases on every run.** That behavior was deliberately removed (see
-`docs/09-production-hardening.md`'s "Deploy pipeline no longer destroys data"). This whole section
+`ws2-infra-homelab/docs/09-production-hardening.md`'s "Deploy pipeline no longer destroys data"). This whole section
 also predates the real deploy path/user (`/var/www/animal-shelter` as `workshop` — the actual box
 uses `/home/taufiq/Animal-Shelter-Workshop` as `taufiq`), `key:generate --force` running every
 deploy (removed once `APP_KEY` moved into Vault), and the current Vault Agent secrets flow. Kept
 only as a historical record of the very first Ansible deploy design. **Current, accurate
-instructions: `docs/06-ansible.md` and `docs/09-production-hardening.md`.**
+instructions: `ws2-infra-homelab/docs/06-ansible.md` and `ws2-infra-homelab/docs/09-production-hardening.md`.**
 
 <details>
 <summary>Original content (superseded, do not use — see warning above)</summary>
@@ -467,7 +467,7 @@ instructions: `docs/06-ansible.md` and `docs/09-production-hardening.md`.**
 App-server deployment is fully automated by Ansible. Run from the WSL control node:
 
 ```bash
-cd infrastructure/ansible
+cd ws2-infra-homelab/infrastructure/ansible
 ansible-playbook playbooks/app-server.yml
 ```
 

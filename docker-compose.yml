@@ -2,7 +2,7 @@
 # using DEV credentials (workshop_2_dev — see .env), not production ones.
 # Local/docker-compose always uses .env's dev creds; the real prod
 # credentials only ever get used on k3s, injected live from Vault via the
-# Agent Injector (see k8s/deployment.yaml) — never through docker-compose,
+# Agent Injector (see ws2-infra-homelab/k8s/deployment.yaml) — never through docker-compose,
 # never hardcoded here.
 #
 # Reaching the 5 real Tailscale hosts from a container works because the

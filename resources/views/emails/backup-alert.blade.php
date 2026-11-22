@@ -17,5 +17,5 @@
     @endif
 @endforeach
 </ul>
-<p>See docs/10-backups.md for what this means and how to investigate.</p>
+<p>See ws2-infra-homelab/docs/10-backups.md for what this means and how to investigate.</p>
 @endif
