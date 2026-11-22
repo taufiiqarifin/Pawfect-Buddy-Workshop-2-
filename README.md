@@ -54,8 +54,7 @@
 
 > [!NOTE]
 > - There's no real user base and no real data at stake.
-> - The payment gateway (ToyyibPay) is deliberately kept on its sandbox permanently rather than
->   ever switching to live payments.
+> - The payment gateway (ToyyibPay) is deliberately kept on its sandbox permanently.
 
 ## 2. Architecture
 
@@ -65,7 +64,8 @@
 <img src="docs/images/erd.png" alt="ERD Diagram" style="border: 1px solid #d0d7de; border-radius: 6px;">
 *Entity relationship diagram across the five connections.*
 
-The servers, network, secrets and deploy pipeline the app ran on are not in this repository; see [Infrastructure](#7-infrastructure).
+<img src="docs/images/database-architecture.jpeg" alt="Distributed database architecture: a Tailscale VPN mesh connecting one Linux app server (nginx and Laravel) to the five module databases, each behind its own firewall" style="border: 1px solid #d0d7de; border-radius: 6px;">
+*Original database architecture, shown for a general idea of the layout (host details are out of date): one app server reaches the five databases over a private mesh. The infrastructure itself is not in this repository; see [Infrastructure](#7-infrastructure).*
 
 ## 3. Limitations
 
@@ -93,8 +93,8 @@ The servers, network, secrets and deploy pipeline the app ran on are not in this
 - It wasn't the first choice; the module was originally designed for SQL Server.
 - It moved to MariaDB 10.11 because SQL Server's ~1GB idle footprint was too much on a small
   budget. MariaDB idles under 100MB and still offers stored procedures, triggers and real
-  transactions, which kept the "three different engines" constraint genuine.
-- The full story is in [`docs/01-architecture-migration.md`](docs/01-architecture-migration.md).
+  transactions, which kept the "three different engines" constraint genuine. The full story is in
+  [`docs/01-architecture-migration.md`](docs/01-architecture-migration.md).
 
 ## 5. Modules
 
