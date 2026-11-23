@@ -11,7 +11,12 @@ of referential integrity:
   both the referencing column and the referenced table are on the **same connection**.
 - **Logical FK** — an `unsignedBigInteger` column that *semantically* references a row in
   another database. No DB-level constraint exists. Integrity is enforced at the application
-  layer (see `ForeignKeyValidator`, triggers, and model validation).
+  layer (see "How Logical FK Integrity Is Enforced" below).
+
+With no foreign keys or `JOIN`s across connections, rules like "a booking must reference a real
+animal" are enforced in application code: validated before each write and guarded on delete,
+with a nightly audit that detects orphans. Multi-database writes commit sequentially without
+two-phase commit, so a failure between commits can leave partial state.
 
 ---
 

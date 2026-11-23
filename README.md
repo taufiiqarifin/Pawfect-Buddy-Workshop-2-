@@ -75,10 +75,10 @@
 
 ## 4. Heterogeneous distributed database architecture
 
-- Five Laravel connections, three engines, one rule that shapes everything else:
-  **no foreign key can cross a connection**.
-- A MariaDB server cannot verify that an `animalID` column points at a real row in a MySQL table
-  elsewhere, so every cross-database reference is validated in application code.
+- Five connections, three engines, and **no foreign key can cross a connection**. So rules like "a
+  booking must reference a real animal" are enforced in application code: validated before each
+  write, guarded on delete and audited nightly. Commits across databases are sequential, so a
+  failure between them can leave partial state.
 
 | Connection | Module | Engine | Key tables |
 |---|---|---|---|
