@@ -125,6 +125,14 @@ trait ManagesProfile
             $user = $request->user();
             $userId = $user->id;
 
+            // fn_user_delete only sees the users database, but this id is referenced from reporting
+            // and booking. Refuse, rather than orphan those rows, and do it before logging out.
+            if ($this->userHasCrossDbReferences($userId)) {
+                return Redirect::route('profile.edit')->withErrors([
+                    'error' => 'This account still has reports, rescues, bookings, payments or a visit list, or they could not be checked right now, so it cannot be deleted.',
+                ], 'userDeletion');
+            }
+
             Auth::logout();
 
             $result = $this->taufiqService->deleteUser($userId);
@@ -144,6 +152,24 @@ trait ManagesProfile
         } catch (\Exception $e) {
             \Log::error('Error deleting user account: ' . $e->getMessage(), ['user_id' => $request->user()->id ?? 'unknown', 'trace' => $e->getTraceAsString()]);
             return Redirect::route('profile.edit')->withErrors(['error' => 'Failed to delete account: ' . $e->getMessage()], 'userDeletion');
+        }
+    }
+
+    /**
+     * True if any other database holds a row pointing at this user, or if that cannot be
+     * determined (fail closed, so an outage never lets a delete orphan references).
+     */
+    protected function userHasCrossDbReferences(int $userId): bool
+    {
+        try {
+            return DB::connection('reporting')->table('report')->where('userID', $userId)->exists()
+                || DB::connection('reporting')->table('rescue')->where('caretakerID', $userId)->exists()
+                || DB::connection('booking')->table('booking')->where('userID', $userId)->exists()
+                || DB::connection('booking')->table('transaction')->where('userID', $userId)->exists()
+                || DB::connection('booking')->table('visit_list')->where('userID', $userId)->exists();
+        } catch (\Throwable $e) {
+            \Log::warning('Could not check cross-database references before user delete', ['user_id' => $userId, 'error' => $e->getMessage()]);
+            return true;
         }
     }
 }

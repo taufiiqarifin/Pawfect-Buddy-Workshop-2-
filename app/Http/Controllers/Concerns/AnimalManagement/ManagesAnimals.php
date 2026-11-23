@@ -221,10 +221,12 @@ trait ManagesAnimals
             // tests/Feature/CrossDb/OrphanRiskTest.php). Fail closed if
             // booking is unreachable: proceeding without being able to check
             // risks silently orphaning a real reference we just couldn't see.
-            if (!$this->isDatabaseAvailable('booking')) {
+            // The same applies to reporting: this animal's image rows live there and are
+            // removed below, so an unreachable reporting database must stop the delete too.
+            if (!$this->isDatabaseAvailable('booking') || !$eilyaOnline) {
                 if ($eilyaOnline) DB::connection('reporting')->rollBack();
                 if ($animal->slotID && $atiqahOnline) DB::connection('shelter')->rollBack();
-                return back()->withErrors(['error' => 'Cannot delete this animal right now — the booking database is unreachable, so existing adoption/booking references cannot be checked.']);
+                return back()->withErrors(['error' => 'Cannot delete this animal right now — the booking or reporting database is unreachable, so existing adoption, booking and image references cannot be checked.']);
             }
 
             $hasAdoption = DB::connection('booking')->table('adoption')
@@ -241,15 +243,17 @@ trait ManagesAnimals
                 return back()->withErrors(['error' => 'Cannot delete this animal — it has an associated adoption or booking record. Remove those first.']);
             }
 
-            if ($eilyaOnline) {
-                try {
-                    foreach ($animal->images as $image) {
-                        try { cloudinary()->uploadApi()->destroy($image->image_path); } catch (\Exception $e) {}
-                        $image->delete();
-                    }
-                } catch (\Exception $e) {
-                    Log::warning('Failed to delete images from eilya database', ['animal_id' => $animal->id, 'error' => $e->getMessage()]);
-                }
+            // visit_list_animal (booking) also points at this animal. Those rows are users' saved
+            // lists, not records to keep, so they go with the animal, in a booking transaction that
+            // only commits once the delete below has succeeded.
+            DB::connection('booking')->beginTransaction();
+            DB::connection('booking')->table('visit_list_animal')->where('animalID', $animal->id)->delete();
+
+            // reporting is known to be online here (checked above). A failure deleting an image row
+            // must stop the delete, or image.animalID is left pointing at an animal that is gone.
+            foreach ($animal->images as $image) {
+                try { cloudinary()->uploadApi()->destroy($image->image_path); } catch (\Exception $e) {}
+                $image->delete();
             }
 
             $slotID = $animal->slotID;
@@ -270,6 +274,7 @@ trait ManagesAnimals
                 }
             }
 
+            DB::connection('booking')->commit();
             if ($eilyaOnline) DB::connection('reporting')->commit();
             if ($animal->slotID && $atiqahOnline) DB::connection('shelter')->commit();
 
@@ -279,6 +284,7 @@ trait ManagesAnimals
             return redirect()->route('animal-management.index')->with('success', $message);
 
         } catch (\Exception $e) {
+            if (DB::connection('booking')->transactionLevel() > 0) DB::connection('booking')->rollBack();
             if ($eilyaOnline) DB::connection('reporting')->rollBack();
             if ($animal->slotID && $atiqahOnline) DB::connection('shelter')->rollBack();
             Log::error('Error deleting animal: ' . $e->getMessage());

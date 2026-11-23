@@ -157,11 +157,20 @@ With no DB-enforced cascade on cross-DB logical FKs, orphaned rows are possible 
 failure scenarios (e.g., an animal is deleted from `animals` while `adoption.animalID`
 still holds its ID). The application mitigates this by:
 
-1. Always deleting from the referencing side (booking/adoption) before deleting the
-   referenced entity (animal) in controller logic.
+1. Guarding every delete that other databases point at, and refusing when the check cannot
+   run (an unreachable database blocks the delete instead of letting it through):
+   - animal: blocked while `adoption` or `animal_booking` rows exist; its `visit_list_animal`
+     rows and its `image` rows are removed with it, and an outage of `booking` or `reporting`
+     blocks the delete
+   - slot: blocked while animals are assigned, or while the `animals` database is unreachable
+   - user (self-delete): blocked while reports, rescues, bookings, transactions or a visit
+     list reference the account, or while `reporting` or `booking` is unreachable
+   - report: blocked while a rescue exists (checked inside `sp_report_delete`)
+   Each guard is a check followed by a delete with no lock between them, so a concurrent write
+   can still slip through.
 2. Each write path validates the specific cross-DB id it accepts before the row is created
    (see Layer 1 above) so invalid IDs are rejected before entry, not after.
 3. Existing rows are not re-validated after creation — if the referenced row is deleted out
-   from under a logical FK (bypassing the "delete referencing side first" convention above,
+   from under a logical FK (bypassing the guards above,
    e.g. via direct DB access), the reference goes stale with no automatic cleanup. See
    `tests/Feature/CrossDb/OrphanRiskTest.php`.

@@ -140,14 +140,20 @@ trait ManagesSlots
                 return redirect()->back()->with('error', 'Slot not found or already deleted.');
             }
 
-            $animalCount = 0;
-            if ($this->isDatabaseAvailable('animals')) {
-                try {
-                    $animalCount = Animal::where('slotID', $id)->count();
-                    \Log::info('Animal count for slot', ['slot_id' => $id, 'animal_count' => $animalCount]);
-                } catch (\Exception $e) {
-                    \Log::warning('Failed to count animals for slot deletion', ['slot_id' => $id, 'error' => $e->getMessage()]);
-                }
+            // animal.slotID (animals) points at this slot and sp_slot_delete cannot see that server,
+            // so this count is the only guard. Fail closed if it cannot be taken.
+            if (! $this->isDatabaseAvailable('animals')) {
+                return redirect()->back()
+                    ->with('error', "Cannot delete slot '{$slot->name}' right now - the animals database is unreachable, so animals in it cannot be checked.");
+            }
+
+            try {
+                $animalCount = Animal::where('slotID', $id)->count();
+                \Log::info('Animal count for slot', ['slot_id' => $id, 'animal_count' => $animalCount]);
+            } catch (\Exception $e) {
+                \Log::warning('Failed to count animals for slot deletion', ['slot_id' => $id, 'error' => $e->getMessage()]);
+                return redirect()->back()
+                    ->with('error', "Cannot delete slot '{$slot->name}' - the animals in it could not be checked.");
             }
 
             if ($animalCount > 0) {
