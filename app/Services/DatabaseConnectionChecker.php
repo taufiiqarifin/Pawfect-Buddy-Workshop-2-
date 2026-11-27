@@ -11,27 +11,27 @@ class DatabaseConnectionChecker
         'users' => [
             'name' => 'Taufiq (PostgreSQL)',
             'module' => 'User Management',
-            'port' => 5434,
+            'port' => 5432,
         ],
         'reporting' => [
             'name' => 'Eilya (MySQL)',
             'module' => 'Stray Reporting',
-            'port' => 3307,
+            'port' => 3306,
         ],
         'animals' => [
             'name' => 'Shafiqah (MySQL)',
             'module' => 'Animal Management',
-            'port' => 3309,
+            'port' => 3306,
         ],
         'shelter' => [
             'name' => 'Atiqah (MySQL)',
             'module' => 'Shelter Management',
-            'port' => 3308,
+            'port' => 3306,
         ],
         'booking' => [
-            'name' => 'Danish (SQL Server)',
+            'name' => 'Danish (MariaDB)',
             'module' => 'Booking & Adoption',
-            'port' => 1434,
+            'port' => 3306,
         ],
     ];
 

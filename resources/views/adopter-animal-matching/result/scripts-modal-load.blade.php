@@ -65,7 +65,7 @@ async function loadMatches() {
 
             // Special handling for 503 (database offline)
             if (response.status === 503) {
-                showError(data.message || 'The Animal Management database is currently offline. Please ensure the Shafiqah database (port 3309) is running.');
+                showError(data.message || 'The Animal Management database is currently offline. Please ensure the Shafiqah database (port 3306) is running.');
             } else {
                 showError(data.message || `Server error (${response.status}). Please try again later.`);
             }
