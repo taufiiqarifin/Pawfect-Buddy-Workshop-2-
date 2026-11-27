@@ -48,10 +48,12 @@ return [
             // zone" — confirmed live. Malaysia has no DST, so a fixed +08:00
             // offset is exact and never drifts.
             'timezone' => '+08:00',
+            // DB1_SSL_CA: path to a CA bundle; set it when the server requires TLS
+            // (e.g. Azure MySQL). Leave unset for servers without TLS.
             'options' => [
                 PDO::ATTR_TIMEOUT => 5,
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            ],
+            ] + (env('DB1_SSL_CA') ? [PDO::MYSQL_ATTR_SSL_CA => env('DB1_SSL_CA')] : []),
         ],
 
         // atiqah — linux-mysql server (MySQL, 100.115.237.93)
@@ -68,7 +70,7 @@ return [
             'options' => [
                 PDO::ATTR_TIMEOUT => 5,
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            ],
+            ] + (env('DB2_SSL_CA') ? [PDO::MYSQL_ATTR_SSL_CA => env('DB2_SSL_CA')] : []),
         ],
 
         // shafiqah — linux-mysql-2 server (MySQL, 100.123.221.89)
@@ -85,7 +87,7 @@ return [
             'options' => [
                 PDO::ATTR_TIMEOUT => 60, // Allow longer for stored procedures
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            ],
+            ] + (env('DB3_SSL_CA') ? [PDO::MYSQL_ATTR_SSL_CA => env('DB3_SSL_CA')] : []),
         ],
 
         // danish — linux-mariadb-2 server (MariaDB, 100.97.35.29) — replaced SQL Server
