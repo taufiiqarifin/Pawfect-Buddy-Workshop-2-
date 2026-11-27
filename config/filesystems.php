@@ -17,6 +17,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Image Disk
+    |--------------------------------------------------------------------------
+    |
+    | Which disk App\Support\ImageStore writes photos to: "images" (Azure Blob
+    | Storage) or "local" for development.
+    |
+    */
+
+    'images_disk' => env('IMAGES_DISK', 'local'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
     |
@@ -60,12 +72,18 @@ return [
             'report' => false,
         ],
 
-        'cloudinary' => [
-            'driver' => 'cloudinary',
-            'url' => env('CLOUDINARY_URL'),
-            'http_client' => [
-                'verify' => env('CLOUDINARY_VERIFY_SSL', true),
-            ],
+        // Photos (animals and stray reports). Azure Blob Storage in the cluster,
+        // authenticated with the pod's Workload Identity (no account key).
+        // Set IMAGES_DISK=images to use it; the default keeps development on local disk.
+        'images' => [
+            'driver' => 'azure-storage-blob',
+            'account_name' => env('AZURE_STORAGE_ACCOUNT'),
+            'container' => env('AZURE_STORAGE_CONTAINER', 'shelter-images'),
+            'credential' => 'workload_identity',
+            'tenant_id' => env('AZURE_TENANT_ID'),
+            'client_id' => env('AZURE_CLIENT_ID'),
+            'federated_token_file' => env('AZURE_FEDERATED_TOKEN_FILE'),
+            'throw' => true,
         ],
 
     ],

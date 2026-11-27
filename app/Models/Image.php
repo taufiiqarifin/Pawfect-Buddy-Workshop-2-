@@ -28,19 +28,13 @@ class Image extends Model
     protected $appends = ['url'];
 
     /**
-     * Get the full URL for the image (Cloudinary URL)
-     * This automatically generates the correct URL whether using local or cloud storage
+     * URL the browser uses for this image: /media/{path}, which streams the file
+     * from the image store. Falls back to the bundled placeholder for a path
+     * the app cannot serve (for example an old Cloudinary id with no extension).
      */
     public function getUrlAttribute()
     {
-        try {
-            // Generate Cloudinary URL using the image() method
-            return cloudinary()->image($this->image_path)->toUrl();
-        } catch (\Exception $e) {
-            // Handle any errors (missing images, network issues, etc.)
-            \Log::warning("Failed to generate Cloudinary URL for: {$this->image_path} (ID: {$this->id}) - " . $e->getMessage());
-            return 'https://via.placeholder.com/400x300?text=Image+Not+Found';
-        }
+        return \App\Support\ImageStore::url($this->image_path) ?? '/images/placeholder-animal.png';
     }
 
     /**

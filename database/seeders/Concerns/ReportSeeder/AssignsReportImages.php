@@ -25,15 +25,15 @@ trait AssignsReportImages
             }
 
             foreach ($selectedImages as $imagePath) {
-                $cloudinaryPath = $this->uploadToCloudinary($imagePath);
+                $storedPath = $this->uploadSeedImage($imagePath);
 
-                if ($cloudinaryPath === null) {
+                if ($storedPath === null) {
                     $this->command->warn("  Skipping image for report {$reportID}: {$imagePath}");
                     continue;
                 }
 
                 $images[] = [
-                    'image_path' => $cloudinaryPath,
+                    'image_path' => $storedPath,
                     'animalID'   => null,
                     'reportID'   => $reportID,
                     'clinicID'   => null,

@@ -6,9 +6,9 @@ use App\Models\Image;
 use App\Models\Rescue;
 use App\Models\Slot;
 use Illuminate\Http\UploadedFile;
-use Tests\Concerns\FakesCloudinary;
+use Tests\Concerns\FakesImageStorage;
 
-uses(FakesCloudinary::class);
+uses(FakesImageStorage::class);
 
 // sp_animal_create/update/delete self-commit (see Reporting tests for why),
 // so rows leak across tests despite UsesDistributedDatabases' wrapping
@@ -40,7 +40,7 @@ function animalPayload(array $overrides = []): array
 }
 
 it('rejects a rescueID that does not exist', function () {
-    $this->fakeCloudinary();
+    $this->fakeImageStorage();
     $caretaker = $this->makeCaretaker();
 
     $response = $this->actingAs($caretaker)->post('/animal/store', animalPayload(['rescueID' => 999999]));
@@ -50,7 +50,7 @@ it('rejects a rescueID that does not exist', function () {
 });
 
 it('rejects a slotID that does not exist on the shelter connection', function () {
-    $this->fakeCloudinary();
+    $this->fakeImageStorage();
     $caretaker = $this->makeCaretaker();
     $rescue = Rescue::factory()->create();
 
@@ -64,7 +64,7 @@ it('rejects a slotID that does not exist on the shelter connection', function ()
 });
 
 it('creates an animal with Not Adopted status and stores uploaded images', function () {
-    $this->fakeCloudinary();
+    $this->fakeImageStorage();
     $caretaker = $this->makeCaretaker();
     $rescue = Rescue::factory()->create();
 
@@ -83,7 +83,7 @@ it('creates an animal with Not Adopted status and stores uploaded images', funct
 });
 
 it('refuses to assign a slot that is not available', function () {
-    $this->fakeCloudinary();
+    $this->fakeImageStorage();
     $caretaker = $this->makeCaretaker();
     $rescue = Rescue::factory()->create();
     $slot = Slot::factory()->create(['status' => 'occupied']);
@@ -98,7 +98,7 @@ it('refuses to assign a slot that is not available', function () {
 });
 
 it('updates an animals fields', function () {
-    $this->fakeCloudinary();
+    $this->fakeImageStorage();
     $caretaker = $this->makeCaretaker();
     $animal = Animal::factory()->create(['name' => 'Old Name']);
 
@@ -109,7 +109,7 @@ it('updates an animals fields', function () {
 });
 
 it('deletes an animal and frees its slot', function () {
-    $this->fakeCloudinary();
+    $this->fakeImageStorage();
     $caretaker = $this->makeCaretaker();
     $slot = Slot::factory()->create(['status' => 'occupied', 'capacity' => 1]);
     $animal = Animal::factory()->create(['slotID' => $slot->id]);

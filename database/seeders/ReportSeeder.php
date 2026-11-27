@@ -6,13 +6,13 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use App\Models\User;
 use Carbon\Carbon;
-use Database\Seeders\Concerns\Shared\UploadsCloudinaryImages;
+use Database\Seeders\Concerns\Shared\UploadsSeedImages;
 use Database\Seeders\Concerns\ReportSeeder\ProvidesLocationData;
 use Database\Seeders\Concerns\ReportSeeder\AssignsReportImages;
 
 class ReportSeeder extends Seeder
 {
-    use UploadsCloudinaryImages, ProvidesLocationData, AssignsReportImages;
+    use UploadsSeedImages, ProvidesLocationData, AssignsReportImages;
 
     public function run(): void
     {
@@ -90,7 +90,7 @@ class ReportSeeder extends Seeder
                 ->table('report')->orderBy('id', 'desc')->limit(600)->pluck('id')->toArray();
 
             $this->command->info('');
-            $this->command->info('Uploading seed images to Cloudinary and assigning to reports...');
+            $this->command->info('Uploading seed images to image storage and assigning to reports...');
             $this->command->info('(This may take a moment for first-time uploads)');
             $this->assignImagesToReports($insertedReportIDs, $imageCategories);
 

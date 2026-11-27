@@ -5,10 +5,18 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StrayReportingManagementController;
 use App\Http\Controllers\AnimalManagementController;
 use App\Http\Controllers\RescueMapController;
+use App\Http\Controllers\MediaController;
 use App\Services\DatabaseConnectionChecker;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/rescue-map', [RescueMapController::class, 'index'])->name('rescue.map');
+
+// Photos are streamed from the image store. No session, cookies or database
+// middleware: a page with many photos would otherwise run that stack per image.
+Route::get('/media/{path}', [MediaController::class, 'show'])
+    ->where('path', '(animal_images|animals|reports)/[A-Za-z0-9._-]+')
+    ->withoutMiddleware(['web'])
+    ->name('media.show');
 
 // CSRF Token Refresh Route
 Route::get('/refresh-csrf', function () {

@@ -100,11 +100,7 @@ trait ManagesReports
                     $sanitizedState = strtolower(preg_replace('/[^a-zA-Z0-9]/', '_', $validated['state']));
                     $filename = "report_{$reportId}_{$sanitizedCity}_{$sanitizedState}_{$imageIndex}";
 
-                    $uploadResult = cloudinary()->uploadApi()->upload($image->getRealPath(), [
-                        'folder' => 'reports',
-                        'public_id' => $filename,
-                    ]);
-                    $path = $uploadResult['public_id'];
+                    $path = \App\Support\ImageStore::putUploaded($image, 'reports', $filename);
                     $uploadedFiles[] = $path;
 
                     $imageResult = $this->procedureService->createImage([
@@ -130,7 +126,7 @@ trait ManagesReports
 
         } catch (\Illuminate\Validation\ValidationException $e) {
             foreach ($uploadedFiles as $filePath) {
-                cloudinary()->uploadApi()->destroy($filePath);
+                \App\Support\ImageStore::delete($filePath);
             }
 
             if ($request->wantsJson() || $request->ajax()) {
@@ -140,7 +136,7 @@ trait ManagesReports
 
         } catch (\Exception $e) {
             foreach ($uploadedFiles as $filePath) {
-                cloudinary()->uploadApi()->destroy($filePath);
+                \App\Support\ImageStore::delete($filePath);
             }
 
             \Log::error('Error submitting stray report: ' . $e->getMessage(), ['user_id' => Auth::id(), 'trace' => $e->getTraceAsString()]);
@@ -205,9 +201,9 @@ trait ManagesReports
 
             foreach ($images as $image) {
                 try {
-                    cloudinary()->uploadApi()->destroy($image->image_path);
+                    \App\Support\ImageStore::delete($image->image_path);
                 } catch (\Exception $e) {
-                    // Continue even if Cloudinary deletion fails
+                    // Continue even if deleting the stored file fails
                 }
             }
 

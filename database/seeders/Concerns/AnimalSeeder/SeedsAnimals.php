@@ -74,7 +74,7 @@ trait SeedsAnimals
 
         try {
             $this->command->info('');
-            $this->command->info('Uploading animal seed images to Cloudinary...');
+            $this->command->info('Uploading animal seed images to image storage...');
             $this->command->info('(This may take a moment for first-time uploads)');
             $this->assignImagesToAnimals($createdAnimals, $catImages, $dogImages);
             $this->command->info("✓ Images assigned successfully in Eilya - Stray Reporting - Stray Reporting database");

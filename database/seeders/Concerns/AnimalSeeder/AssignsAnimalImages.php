@@ -21,15 +21,15 @@ trait AssignsAnimalImages
             }
 
             foreach ($selectedImages as $imagePath) {
-                $cloudinaryPath = $this->uploadToCloudinary($imagePath);
+                $storedPath = $this->uploadSeedImage($imagePath);
 
-                if ($cloudinaryPath === null) {
+                if ($storedPath === null) {
                     $this->command->warn("  Skipping image for animal {$animal->id}: {$imagePath}");
                     continue;
                 }
 
                 $images[] = [
-                    'image_path' => $cloudinaryPath,
+                    'image_path' => $storedPath,
                     'animalID'   => $animal->id,
                     'reportID'   => null,
                     'clinicID'   => null,

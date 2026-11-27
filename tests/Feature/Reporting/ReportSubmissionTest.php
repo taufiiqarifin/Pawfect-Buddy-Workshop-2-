@@ -3,14 +3,14 @@
 use App\Models\Report;
 use App\Models\Image;
 use Illuminate\Http\UploadedFile;
-use Tests\Concerns\FakesCloudinary;
+use Tests\Concerns\FakesImageStorage;
 use Tests\Concerns\TruncatesDistributedDatabases;
 
 // sp_report_create/sp_image_create self-commit (START TRANSACTION...COMMIT
 // inside the procedure — see Phase 2 finding in handoff), which commits
 // UsesDistributedDatabases' wrapping transaction early and makes its rollback
 // a no-op. Truncate explicitly before each test instead of relying on it.
-uses(FakesCloudinary::class, TruncatesDistributedDatabases::class);
+uses(FakesImageStorage::class, TruncatesDistributedDatabases::class);
 
 beforeEach(function () {
     $this->truncate('reporting', ['image', 'rescue', 'report']);
@@ -30,7 +30,7 @@ function reportPayload(array $overrides = []): array
 }
 
 it('rejects a report with no location selected', function () {
-    $this->fakeCloudinary();
+    $this->fakeImageStorage();
     $user = $this->makeAdopter();
 
     $response = $this->actingAs($user)->post('/reports', reportPayload(['latitude' => null, 'longitude' => null]));
@@ -40,7 +40,7 @@ it('rejects a report with no location selected', function () {
 });
 
 it('rejects a report with no images', function () {
-    $this->fakeCloudinary();
+    $this->fakeImageStorage();
     $user = $this->makeAdopter();
 
     $response = $this->actingAs($user)->post('/reports', reportPayload(['images' => []]));
@@ -50,7 +50,7 @@ it('rejects a report with no images', function () {
 });
 
 it('creates a Pending report and an image row per uploaded file', function () {
-    $this->fakeCloudinary();
+    $this->fakeImageStorage();
     $user = $this->makeAdopter();
 
     $response = $this->actingAs($user)->post('/reports', reportPayload([
@@ -66,7 +66,7 @@ it('creates a Pending report and an image row per uploaded file', function () {
 });
 
 it('returns json for an ajax submission', function () {
-    $this->fakeCloudinary();
+    $this->fakeImageStorage();
     $user = $this->makeAdopter();
 
     $response = $this->actingAs($user)->postJson('/reports', reportPayload());

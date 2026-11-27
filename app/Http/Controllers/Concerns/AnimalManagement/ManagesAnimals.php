@@ -85,8 +85,7 @@ trait ManagesAnimals
                     $sanitizedSpecies = strtolower(preg_replace('/[^a-zA-Z0-9]/', '_', $validated['species']));
                     $filename = "animal_{$animalId}_{$sanitizedName}_{$sanitizedSpecies}_{$imageIndex}";
 
-                    $uploadResult = cloudinary()->uploadApi()->upload($imageFile->getRealPath(), ['folder' => 'animal_images', 'public_id' => $filename]);
-                    $path = $uploadResult['public_id'];
+                    $path = \App\Support\ImageStore::putUploaded($imageFile, 'animal_images', $filename);
                     $uploadedFiles[] = $path;
 
                     Image::create(['animalID' => $animalId, 'image_path' => $path, 'filename' => $filename, 'uploaded_at' => now()]);
@@ -102,7 +101,7 @@ trait ManagesAnimals
         } catch (\Exception $e) {
             DB::connection('reporting')->rollBack();
             foreach ($uploadedFiles as $filePath) {
-                cloudinary()->uploadApi()->destroy($filePath);
+                \App\Support\ImageStore::delete($filePath);
             }
             return back()->withInput()->withErrors(['error' => 'An error occurred while adding the animal: ' . $e->getMessage()]);
         }
@@ -161,7 +160,7 @@ trait ManagesAnimals
                 foreach ($validated['delete_images'] as $imageId) {
                     $img = Image::where('id', $imageId)->where('animalID', $id)->first();
                     if ($img) {
-                        try { cloudinary()->uploadApi()->destroy($img->image_path); } catch (\Exception $e) {}
+                        \App\Support\ImageStore::delete($img->image_path);
                         $img->delete();
                     }
                 }
@@ -176,8 +175,7 @@ trait ManagesAnimals
                     $sanitizedSpecies = strtolower(preg_replace('/[^a-zA-Z0-9]/', '_', $validated['species']));
                     $filename = "animal_{$id}_{$sanitizedName}_{$sanitizedSpecies}_{$imageIndex}";
 
-                    $uploadResult = cloudinary()->uploadApi()->upload($file->getRealPath(), ['folder' => 'animal_images', 'public_id' => $filename]);
-                    $path = $uploadResult['public_id'];
+                    $path = \App\Support\ImageStore::putUploaded($file, 'animal_images', $filename);
                     $uploadedFiles[] = $path;
 
                     Image::create(['animalID' => $id, 'image_path' => $path, 'filename' => $filename, 'uploaded_at' => now()]);
@@ -194,7 +192,7 @@ trait ManagesAnimals
             DB::connection('reporting')->rollBack();
             Log::error('UPDATE FAILED', ['error' => $e->getMessage(), 'line' => $e->getLine(), 'file' => $e->getFile()]);
             foreach ($uploadedFiles ?? [] as $path) {
-                cloudinary()->uploadApi()->destroy($path);
+                \App\Support\ImageStore::delete($path);
             }
             return back()->withInput()->withErrors(['error' => $e->getMessage()]);
         }
@@ -252,7 +250,7 @@ trait ManagesAnimals
             // reporting is known to be online here (checked above). A failure deleting an image row
             // must stop the delete, or image.animalID is left pointing at an animal that is gone.
             foreach ($animal->images as $image) {
-                try { cloudinary()->uploadApi()->destroy($image->image_path); } catch (\Exception $e) {}
+                \App\Support\ImageStore::delete($image->image_path);
                 $image->delete();
             }
 

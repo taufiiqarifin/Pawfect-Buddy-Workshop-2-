@@ -79,12 +79,12 @@ trait UpdatesStatusWithAnimals
                 $imageFiles = $request->file("animal_{$index}_images", []);
 
                 foreach ($imageFiles as $imageFile) {
-                    $uploadResult = cloudinary()->uploadApi()->upload($imageFile->getRealPath(), [
-                        'folder' => 'animals',
-                        'public_id' => pathinfo($imageFile->getClientOriginalName(), PATHINFO_FILENAME),
-                    ]);
-
-                    $path = $uploadResult['public_id'];
+                    // Prefix with the animal id: two animals can have a photo with the same file name.
+                    $path = \App\Support\ImageStore::putUploaded(
+                        $imageFile,
+                        'animals',
+                        "animal_{$animal->id}_" . pathinfo($imageFile->getClientOriginalName(), PATHINFO_FILENAME)
+                    );
                     $uploadedFiles[] = $path;
 
                     Image::create(['image_path' => $path, 'animalID' => $animal->id, 'reportID' => null]);
@@ -113,7 +113,7 @@ trait UpdatesStatusWithAnimals
             DB::connection('animals')->rollBack();
 
             foreach ($uploadedFiles as $filePath) {
-                try { cloudinary()->uploadApi()->destroy($filePath); } catch (\Exception $e) {}
+                \App\Support\ImageStore::delete($filePath);
             }
 
             return response()->json(['success' => false, 'message' => 'Rescue not found or you are not authorized.'], 404);
@@ -123,7 +123,7 @@ trait UpdatesStatusWithAnimals
             DB::connection('animals')->rollBack();
 
             foreach ($uploadedFiles as $filePath) {
-                try { cloudinary()->uploadApi()->destroy($filePath); } catch (\Exception $e) {}
+                \App\Support\ImageStore::delete($filePath);
             }
 
             \Log::error('Error updating rescue with animals: ' . $e->getMessage(), [

@@ -1,9 +1,9 @@
 <?php
 
 use App\Models\Report;
-use Tests\Concerns\FakesCloudinary;
+use Tests\Concerns\FakesImageStorage;
 
-uses(FakesCloudinary::class);
+uses(FakesImageStorage::class);
 
 /**
  * Only the "blocked without a location" case is covered here as a browser
@@ -77,7 +77,7 @@ beforeEach(function () {
 });
 
 it('blocks submission via native validation when no location was pinned', function () {
-    $this->fakeCloudinary();
+    $this->fakeImageStorage();
     $user = $this->makeAdopter();
     $this->actingAs($user);
 
