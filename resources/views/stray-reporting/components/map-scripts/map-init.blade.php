@@ -12,8 +12,10 @@
                 doubleClickZoom: true
             }).setView([3.1390, 101.6869], 13);
 
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                attribution: '© OpenStreetMap contributors © CARTO',
+            // Same tiles as every other map in the app. The CARTO Voyager basemap used here
+            // before now answers "API KEY REQUIRED" to requests that carry no key.
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
                 maxZoom: 19
             }).addTo(map);
 
