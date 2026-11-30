@@ -24,6 +24,11 @@ function simulateOutage(string $connection): void
 {
     Config::set("database.connections.{$connection}.host", '127.0.0.1');
     Config::set("database.connections.{$connection}.port", 1);
+
+    // The connection is usually already open (DatabaseTransactions begins a transaction on all five
+    // before the test body runs), and changing the config does not touch an open connection. Without
+    // this, a query made straight on DB::connection($connection) never sees the outage.
+    DB::purge($connection);
 }
 
 function visitListEntryExists(int $animalId): bool
